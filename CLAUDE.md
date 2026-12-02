@@ -384,7 +384,7 @@ and `scheduler.plist.example` still describe the old location. As written then: 
 `bash run-service.sh` directly gets the identical exit-126 exec denial
 JobPipe measured 2026-09-10 — launchd holds no Documents-folder grant, only
 Terminal/VS Code/Claude Code do. The fix is the same trick: a signed,
-ad-hoc-codesigned Mach-O in `~/Applications/CyberPipe Services.app` that TCC
+ad-hoc-codesigned Mach-O in `~/Applications/CyberPipe Services.app` (two apps since 2026-11-30, see below) that TCC
 can be handed a Full Disk Access grant for, which `run-service.sh` and
 everything under it (the venv python, the repo) inherits by
 responsible-process attribution. See `deploy/cyberpipe-launcher.c` for the
@@ -402,12 +402,13 @@ process across sleep rather than killing it, so `scheduler.py`'s
 `time.sleep(60)` loop just runs a little long across a nap instead of
 missing a narrow firing window entirely.
 
-**One launcher bundle, two LaunchAgents.** Building two separate signed
-bundles would mean clicking through the Full Disk Access grant twice.
-Instead `deploy/run-service.sh` takes `scheduler` or `poller` as an argument
-and dispatches to the right python module; `deploy/com.asitminz.cyberpipe.
-scheduler.plist.example` and `.poller.plist.example` both point at the same
-bundle with different arguments.
+**Two launcher bundles, one program (since 2026-11-30).** `deploy/run-service.sh` takes `scheduler` or `poller` as an
+argument and dispatches to the right python module. Until 2026-11-30 one bundle, `CyberPipe Services.app`, drove both
+LaunchAgents (to save a second Full Disk Access click), so System Settings > Login Items listed "CyberPipe Services"
+twice. Now `build-launcher.sh` compiles the same `cyberpipe-launcher.c` into `~/Applications/CyberPipe Scheduler.app`
+and `~/Applications/CyberPipe Telegram Poller.app`, each plist points at its own app and still passes its argument, and
+`install.sh` checks both and deletes the old shared bundle. Full Disk Access was never needed after the move out of
+`~/Documents`; if it ever is, it must be granted to both apps.
 
 **What's still true regardless of launchd:** a Mac that's fully powered off
 runs nothing — no rate-limit retries fire, no Telegram taps get processed,
@@ -432,7 +433,7 @@ python3 -m venv venv && ./venv/bin/pip install -r requirements.txt
 ./deploy/build-launcher.sh
 # GUI step, cannot be scripted:
 #   System Settings > Privacy & Security > Full Disk Access > +
-#   > ~/Applications/CyberPipe Services.app > turn it on
+#   > ~/Applications/CyberPipe Scheduler.app and CyberPipe Telegram Poller.app > turn them on
 
 cp deploy/com.asitminz.cyberpipe.scheduler.plist.example \
    ~/Library/LaunchAgents/com.asitminz.cyberpipe.scheduler.plist
@@ -459,7 +460,7 @@ service) works. Not yet bootstrapped into launchd — that needs the manual
 Full Disk Access grant first, which is GUI-only.
 
 **Stale since the moves (found 2026-10-03):** `build-launcher.sh` bakes `run-service.sh`'s absolute path into the binary,
-and the installed `~/Applications/CyberPipe Services.app` still points at
+and the installed `~/Applications/CyberPipe Services.app` (since replaced by two apps, 2026-11-30) still pointed at
 `~/Documents/My VSC projects/My Persona/CyberPipe/deploy/run-service.sh`, which no longer exists. Re-run
 `./deploy/build-launcher.sh` before installing (`strings` on the binary shows the target). Full Disk Access may not be needed
 at all now that the repo is outside `~/Documents`; check the launchd logs for exit 126 first.

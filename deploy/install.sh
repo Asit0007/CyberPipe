@@ -9,7 +9,8 @@
 #
 # What it does NOT do: grant Full Disk Access. That is a GUI-only step and is probably not needed any more, because
 # the repo now lives under ~/Developer, which macOS does not guard (it was needed under ~/Documents). If the launchd
-# logs show "Operation not permitted" or exit 126, grant it to ~/Applications/CyberPipe Services.app and re-run this.
+# logs show "Operation not permitted" or exit 126, grant it to ~/Applications/CyberPipe Scheduler.app and
+# ~/Applications/CyberPipe Telegram Poller.app and re-run this.
 set -uo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -19,7 +20,10 @@ DRY=0
 
 PY="$ROOT/venv/bin/python3"
 AGENTS="$HOME/Library/LaunchAgents"
-APP_BIN="$HOME/Applications/CyberPipe Services.app/Contents/MacOS/CyberPipeServices"
+# One launcher app per agent, so Login Items shows two names (2026-11-30; was one shared "CyberPipe Services.app").
+APP_BINS=("$HOME/Applications/CyberPipe Scheduler.app/Contents/MacOS/CyberPipeScheduler"
+          "$HOME/Applications/CyberPipe Telegram Poller.app/Contents/MacOS/CyberPipeTelegramPoller")
+OLD_APP="$HOME/Applications/CyberPipe Services.app"
 LABELS=(com.asitminz.cyberpipe.scheduler com.asitminz.cyberpipe.poller)
 problems=0
 ok()   { echo "  ok    $*"; }
@@ -84,7 +88,9 @@ fi
 echo "installing:"
 mkdir -p "$ROOT/data/logs" "$AGENTS"
 ./deploy/build-launcher.sh >/dev/null || { echo "  FAIL  build-launcher.sh"; exit 1; }
-if strings "$APP_BIN" | grep -qF "$ROOT/deploy/run-service.sh"; then ok "launcher rebuilt for $ROOT"; else echo "  FAIL  the launcher does not point at $ROOT/deploy/run-service.sh"; exit 1; fi
+for bin in "${APP_BINS[@]}"; do
+  if strings "$bin" | grep -qF "$ROOT/deploy/run-service.sh"; then ok "launcher rebuilt: $(basename "$bin")"; else echo "  FAIL  $bin does not point at $ROOT/deploy/run-service.sh"; exit 1; fi
+done
 
 # bootout returns before launchd has finished removing the service, and a bootstrap straight after it fails with
 # "Bootstrap failed: 5: Input/output error" (code review, 2026-10-03). So: unload both, wait until launchd no longer
@@ -106,6 +112,8 @@ for label in "${LABELS[@]}"; do
   if [ $loaded = 1 ]; then ok "loaded $label"; else echo "  FAIL  could not load $label (launchctl bootstrap gui/$(id -u) \"$AGENTS/$label.plist\")"; failed=1; fi
 done
 [ $failed = 1 ] && { echo "re-run ./deploy/install.sh; if it fails again, see the command above"; exit 1; }
+# Both agents now run from their own apps; the old shared one is no longer named by any plist.
+if [ -d "$OLD_APP" ]; then rm -rf "$OLD_APP" && ok "removed the old shared launcher $OLD_APP"; fi
 sleep 3
 for label in "${LABELS[@]}"; do
   state=$(launchctl print "gui/$(id -u)/$label" 2>/dev/null | awk -F'= ' '/^\tstate/ {print $2; exit}')
@@ -116,5 +124,5 @@ done. Next:
   - tail -f "$ROOT/data/logs/scheduler.log"     (want: "[scheduler] started, polling every 60s")
   - send /status to the bot in Telegram          (want: "No active jobs.")
   - if a log shows "Operation not permitted" / exit 126: grant Full Disk Access to
-    ~/Applications/CyberPipe Services.app, then re-run this script.
+    ~/Applications/CyberPipe Scheduler.app and CyberPipe Telegram Poller.app, then re-run this script.
 EOF

@@ -26,10 +26,13 @@
  *
  * Unlike JobPipe (one daily batch job), CyberPipe needs two long-running
  * daemons -- scheduler.py and telegram_poller.py -- kept alive continuously,
- * not fired once a day. Rather than building two bundles (two separate FDA
- * grants to click through), this one bundle passes its argument straight to
- * run-service.sh, which dispatches on it. Two LaunchAgents point at the same
- * bundle with different arguments; see the two .plist.example files.
+ * not fired once a day. This program passes its argument straight to
+ * run-service.sh, which dispatches on it. Until 2026-11-30 one bundle
+ * ("CyberPipe Services") drove both LaunchAgents, to save a second Full Disk
+ * Access click; it showed in Login Items as the same name twice. Now
+ * build-launcher.sh compiles this same file into two bundles, "CyberPipe
+ * Scheduler" and "CyberPipe Telegram Poller", and each plist still passes its
+ * own argument; see the two .plist.example files.
  *
  * Build with deploy/build-launcher.sh. SCRIPT_PATH is baked in at compile
  * time so the bundle carries no argument parsing and no config of its own.
@@ -43,7 +46,7 @@
 
 int main(int argc, char *argv[]) {
     /* /bin/bash, the script, then anything we were called with. The
-     * passthrough is what makes `CyberPipeServices scheduler` (or `poller`)
+     * passthrough is what makes `CyberPipeScheduler scheduler` (or `CyberPipeTelegramPoller poller`)
      * a free smoke test of the whole chain: launchd -> bundle -> bash ->
      * venv python -> the repo. With no argument, run-service.sh refuses to
      * run anything -- see its header for why that matters. */

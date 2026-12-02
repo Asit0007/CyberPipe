@@ -50,7 +50,7 @@
          is how the venv python underneath ends up able to read the repo. -->
     <key>ProgramArguments</key>
     <array>
-        <string>__HOME__/Applications/CyberPipe Services.app/Contents/MacOS/CyberPipeServices</string>
+        <string>__HOME__/Applications/CyberPipe Scheduler.app/Contents/MacOS/CyberPipeScheduler</string>
         <!-- Explicit, never defaulted -- run-service.sh refuses to run with
              no argument precisely so a stray LaunchServices launch of the
              bundle cannot start a background service unattended. -->

@@ -31,7 +31,7 @@
 
     <key>ProgramArguments</key>
     <array>
-        <string>__HOME__/Applications/CyberPipe Services.app/Contents/MacOS/CyberPipeServices</string>
+        <string>__HOME__/Applications/CyberPipe Telegram Poller.app/Contents/MacOS/CyberPipeTelegramPoller</string>
         <string>poller</string>
     </array>
 
